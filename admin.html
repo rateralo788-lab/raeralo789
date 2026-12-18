@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>রাতের আলো | Admin Panel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09090d;color:#fff;font-family:system-ui,"Noto Sans Bengali",sans-serif;padding:18px}
+main{max-width:760px;margin:20px auto;background:#17171f;border:1px solid #493052;border-radius:16px;padding:20px}
+h1{color:#e78be0;margin-top:0}input,textarea,select{width:100%;margin:7px 0 13px;padding:12px;border-radius:9px;background:#25252e;border:1px solid #48434f;color:white}
+button{padding:11px 16px;border:0;border-radius:9px;background:linear-gradient(100deg,#8236df,#e63c9a);color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55}.danger{background:#922e48}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.item{padding:12px 0;border-bottom:1px solid #39313f}.item small{color:#aaa}#msg{margin:12px 0;color:#f5a8df}.muted{color:#aaa;font-size:13px}
+</style></head><body><main><h1>🌙 রাতের আলো — Admin Panel</h1>
+<section id="login"><h2>অ্যাডমিন লগইন</h2><label>অ্যাডমিন পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড"><button onclick="login()">লগইন</button></section>
+<section id="panel" hidden>
+<h2>নতুন ভিডিও আপলোড</h2><form id="form"><label>ভিডিওর নাম</label><input name="title" required maxlength="120"><label>ক্যাটাগরি</label><select name="category"><option>নাটক</option><option>কমেডি</option><option>শিক্ষা</option><option>ভ্রমণ</option><option>অন্যান্য</option></select><label>বর্ণনা</label><textarea name="description" maxlength="500" rows="3"></textarea><label>ভিডিও ফাইল (MP4 / WebM / OGG)</label><input name="video" type="file" accept="video/mp4,video/webm,video/ogg" required><button id="uploadBtn">ভিডিও প্রকাশ করুন</button></form>
+<div class="row"><h2>আপনার ভিডিও</h2><button onclick="loadVideos()">রিফ্রেশ</button></div><div id="list"></div><p><button class="danger" onclick="logout()">লগআউট</button></p>
+</section><div id="msg"></div><p class="muted">শুধু নিজের বা ব্যবহারের অনুমতি থাকা, নিরাপদ ও উপযুক্ত ভিডিও প্রকাশ করুন।</p></main>
+<script>
+let token=sessionStorage.getItem('raterAloAdminToken');
+function message(t){document.getElementById('msg').textContent=t}
+function show(){document.getElementById('login').hidden=true;document.getElementById('panel').hidden=false;loadVideos()}
+if(token)show();
+async function login(){const password=document.getElementById('password').value;const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});const d=await r.json();if(!r.ok){message(d.error||'লগইন হয়নি');return}token=d.token;sessionStorage.setItem('raterAloAdminToken',token);show();message('লগইন সফল হয়েছে।')}
+function logout(){sessionStorage.removeItem('raterAloAdminToken');token=null;location.reload()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadVideos(){const r=await fetch('/api/admin/videos',{headers:{Authorization:'Bearer '+token}});if(r.status===401){logout();return}const items=await r.json();document.getElementById('list').innerHTML=items.length?items.map(v=>`<div class="item"><div class="row"><div><b>${esc(v.title)}</b><br><small>${esc(v.category)} · ${new Date(v.createdAt).toLocaleString('bn-BD')}</small></div><button class="danger" onclick="removeVideo('${v.id}')">ডিলিট</button></div></div>`).join(''):'<p class="muted">এখনো কোনো ভিডিও আপলোড হয়নি।</p>'}
+async function removeVideo(id){if(!confirm('এই ভিডিওটি মুছে ফেলবেন?'))return;const r=await fetch('/api/admin/videos/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});const d=await r.json();message(r.ok?'ভিডিও মুছে ফেলা হয়েছে।':(d.error||'সমস্যা হয়েছে।'));if(r.ok)loadVideos()}
+document.getElementById('form').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('uploadBtn');btn.disabled=true;message('ভিডিও আপলোড হচ্ছে, অপেক্ষা করুন...');try{const r=await fetch('/api/admin/videos',{method:'POST',headers:{Authorization:'Bearer '+token},body:new FormData(e.target)});const d=await r.json();if(!r.ok)message(d.error||'আপলোড হয়নি');else{message('ভিডিও সফলভাবে প্রকাশ হয়েছে।');e.target.reset();loadVideos()}}catch{message('সার্ভারের সঙ্গে সংযোগ হয়নি।')}finally{btn.disabled=false}});
+</script></body></html>

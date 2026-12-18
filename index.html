@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>রাতের আলো | ভিডিও</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09090d;color:#fff;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{background:#111116;border-bottom:2px solid #ef3f9d;padding:18px}header h1{max-width:1000px;margin:auto;font-size:25px}header span{color:#d75cff}
+main{max-width:1000px;margin:auto;padding:20px 14px 60px}.tools{display:flex;gap:10px;margin-bottom:18px}input,select{min-width:0;padding:12px;border-radius:10px;border:1px solid #45414d;background:#24242d;color:white;flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}.card{background:#15151c;border:1px solid #3b2446;border-radius:14px;overflow:hidden}.card video{width:100%;aspect-ratio:16/9;background:#000;display:block}.details{padding:12px}.details h3{margin:0 0 6px;font-size:17px}.details p{margin:0;color:#aaa;font-size:13px}.empty{color:#aaa;padding:25px;text-align:center}
+</style></head><body><header><h1>🌙 রাতের <span>আলো</span></h1></header>
+<main><div class="tools"><input id="search" placeholder="ভিডিও খুঁজুন..."><select id="category"><option value="">সব ক্যাটাগরি</option><option>নাটক</option><option>কমেডি</option><option>শিক্ষা</option><option>ভ্রমণ</option><option>অন্যান্য</option></select></div>
+<section class="grid" id="videos"></section><div class="empty" id="empty">এখনো কোনো ভিডিও প্রকাশ করা হয়নি।</div></main>
+<script>
+let all=[];
+async function load(){try{const r=await fetch('/api/videos');all=await r.json();render()}catch{document.getElementById('empty').textContent='সার্ভারের সঙ্গে সংযোগ হচ্ছে না।'}}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){const q=document.getElementById('search').value.toLowerCase(),c=document.getElementById('category').value;const list=all.filter(v=>(!c||v.category===c)&&(`${v.title} ${v.description} ${v.category}`).toLowerCase().includes(q));document.getElementById('videos').innerHTML=list.map(v=>`<article class="card"><video controls preload="metadata" src="${esc(v.url)}"></video><div class="details"><h3>${esc(v.title)}</h3><p>${esc(v.category||'')} · ${esc(v.description||'')}</p></div></article>`).join('');document.getElementById('empty').style.display=list.length?'none':'block'}
+document.getElementById('search').addEventListener('input',render);document.getElementById('category').addEventListener('change',render);load();
+</script></body></html>
